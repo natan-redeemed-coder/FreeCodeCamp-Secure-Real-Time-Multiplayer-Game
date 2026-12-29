@@ -12,11 +12,11 @@ class Game {
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.playerImage = new Image();
-    this.playerImage.src = "public/player.png";
+    this.playerImage.src = "public/player.svg";
     this.enemyImage = new Image();
-    this.enemyImage.src = "public/enemy.png";
+    this.enemyImage.src = "public/enemy.svg";
     this.carrotImage = new Image();
-    this.carrotImage.src = "public/carrot.png";
+    this.carrotImage.src = "public/carrot.svg";
   }
 
   async run() {

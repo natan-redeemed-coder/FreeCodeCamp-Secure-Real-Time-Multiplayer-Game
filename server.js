@@ -75,7 +75,7 @@ class GameServer {
 
   run() {
     this.io.sockets.on("connection", socket => {
-      const player = this.#cloneNewPlayer();
+      const figure = this.#cloneNewPlayer();
       const keyStates = {
         left: false,
         up: false,
@@ -83,35 +83,45 @@ class GameServer {
         down: false
       };
 
-      this.players.push({keyStates, player, socket});
+      this.players.push({keyStates, figure, socket});
 
       socket.emit(
         "initialize",
         {
           carrot: this.carrot,
-          enemies: this.players.map((player) => player.player).filter((enemy) => enemy.id !== player.id),
-          player
+          enemies: this.#getEnemies(figure),
+          player: figure
         }
       );
 
-      this.players.forEach((player) => {
-        player.socket.emit("updateEnemies", this.players.map((player) => player.player).filter((enemy) => enemy.id !== player.id));
-      });
+      this.#updateEnemies();
 
       socket.on("updateKeyState", (keyState) => {
         if (Object.keys(keyState).length === 1 && ["left", "up", "right", "down"].some((key) => Object.keys(keyState)[0] === key)) {
           keyStates[Object.keys(keyState)[0]] = keyState[Object.keys(keyState)[0]];
         } else {
           socket.disconnect(true);
+          console.log("Cheating detected.");
         }
       });
 
       socket.on("disconnect", () => {
-        this.players.splice(this.players.find((playerToKeep) => playerToKeep.player.id === player.id), 1);
+        this.players.splice(this.players.findIndex((player) => player.figure.id === figure.id), 1);
+        this.#updateEnemies();
       });
     });
 
     setInterval(() => this.#update(), 1000 / 60);
+  }
+
+  #getEnemies(player) {
+    return this.players.map((enemy) => enemy.figure).filter((enemyFigure) => enemyFigure.id !== player.id);
+  }
+
+  #updateEnemies() {
+    this.players.forEach((player) => {
+      player.socket.emit("updateEnemies", this.#getEnemies(player));
+    });
   }
 
   #setNewCarrot() {
@@ -139,20 +149,32 @@ class GameServer {
     this.players.forEach((player) => {
       Object.keys(player.keyStates).forEach((key) => {
         if (player.keyStates[key]) {
-          player.player.accelerate(key, 1);
+          player.figure.accelerate(key, 1);
         }
       });
+    });
 
-      player.player.update();
+    this.players.forEach((player) => {
+      player.figure.update();
+    });
 
-      if (player.player.collision(this.carrot)) {
-        ++player.player.score;
-        this.#setNewCarrot();
-        this.io.emit("updateCarrot", this.carrot);
+    let didUpdateCarrot = false;
+    do {
+      didUpdateCarrot = false;
+      for (const player of this.players) {
+        if (player.figure.collision(this.carrot)) {
+          ++player.figure.score;
+          this.#setNewCarrot();
+          this.io.emit("updateCarrot", this.carrot);
+          didUpdateCarrot = true;
+          break;
+        }
       }
+    } while (didUpdateCarrot);
 
-      player.socket.emit("updatePlayer", player.player);
-      player.socket.emit("updateEnemies", this.players.map((player) => player.player).filter((enemy) => enemy.id !== player.player.id));
+    this.players.forEach((player) => {
+      player.socket.emit("updatePlayer", player.figure);
+      player.socket.emit("updateEnemies", this.players.map((player) => player.figure).filter((enemy) => enemy.id !== player.figure.id));
     });
   }
 }

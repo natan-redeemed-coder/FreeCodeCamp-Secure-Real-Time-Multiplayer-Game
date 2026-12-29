@@ -85,7 +85,7 @@ class Player {
   }
 
   calculateRank(players) {
-    const rank = players.sort((player0, player1) =>  player1.score - player0.score).findIndex((player) => player.id === this.id) + 1;
+    const rank = players.toSorted((player0, player1) =>  player1.score - player0.score).findIndex((player) => player.id === this.id) + 1;
     return `Rank: ${rank} / ${players.length}`;
   }
 }
