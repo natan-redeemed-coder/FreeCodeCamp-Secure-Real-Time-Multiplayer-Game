@@ -97,8 +97,8 @@ class GameServer {
       this.#updateEnemies();
 
       socket.on("updateKeyState", (keyState) => {
-        if (Object.keys(keyState).length === 1 && ["left", "up", "right", "down"].some((key) => Object.keys(keyState)[0] === key)) {
-          keyStates[Object.keys(keyState)[0]] = keyState[Object.keys(keyState)[0]];
+        if (Object.keys(keyState).length === 1 && ["left", "up", "right", "down"].some((key) => Object.keys(keyState)[0] === key && [true, false].includes(Object.values(keyState)[0]))) {
+          keyStates[Object.keys(keyState)[0]] = Object.values(keyState)[0];
         } else {
           socket.disconnect(true);
           console.log("Cheating detected.");
@@ -147,9 +147,17 @@ class GameServer {
 
   #update() {
     this.players.forEach((player) => {
+      const isLeftPressed = player.keyStates["left"];
+      const isUpPressed = player.keyStates["up"];
+      const isRightPressed = player.keyStates["right"];
+      const isDownPressed = player.keyStates["down"];
+      const isMovingHorizontally = isLeftPressed !== isRightPressed;
+      const isMovingVertically = isUpPressed !== isDownPressed;
+      const isMovingDiagonally = isMovingHorizontally && isMovingVertically;
+      const accelerationMultiplier = isMovingDiagonally ? 0.7071067812 : 1;
       Object.keys(player.keyStates).forEach((key) => {
         if (player.keyStates[key]) {
-          player.figure.accelerate(key, 1);
+          player.figure.accelerate(key, accelerationMultiplier);
         }
       });
     });
